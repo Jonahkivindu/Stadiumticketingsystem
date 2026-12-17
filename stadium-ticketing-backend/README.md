@@ -14,7 +14,7 @@ Standalone Spring Boot REST API for one stadium. The current database model has 
 - Maintains a separate ticket wallet ledger and eligible rollover credit lots. Rollover credits remain limited to their destination match and ticket class.
 - Exposes operational, sales, finance, attendance, refund and wallet reports.
 
-Detailed request/response examples and the frontend-facing API contract are in [docs/FRONTEND_API_INTEGRATION_GUIDE.md](docs/FRONTEND_API_INTEGRATION_GUIDE.md). The latest backend findings and validation status are in [docs/BACKEND_FINAL_AUDIT.md](docs/BACKEND_FINAL_AUDIT.md).
+Detailed request/response examples and the frontend-facing API contract are in [docs/FRONTEND_API_INTEGRATION_GUIDE.md](docs/FRONTEND_API_INTEGRATION_GUIDE.md). The [API endpoint inventory](docs/API_ENDPOINT_INVENTORY.md) maps controller routes and role access. The latest backend findings and validation status are in [docs/BACKEND_FINAL_AUDIT.md](docs/BACKEND_FINAL_AUDIT.md).
 
 ## Roles
 
@@ -34,7 +34,8 @@ Authorization is enforced server-side. Wallet adjustments and refund approval/ex
 ## Requirements
 
 - Java 21
-- Maven 3.9+ (or the checked-in Maven wrapper)
+- Spring Boot 4.0.10 (managed by `pom.xml`)
+- Maven 3.9+ or the checked-in Maven wrapper (`mvnw.cmd`)
 - PostgreSQL 17
 
 ## Configuration
@@ -43,12 +44,14 @@ Copy the values from `.env.example` into the process or deployment environment y
 
 | Variable | Purpose |
 |---|---|
+| `SERVER_PORT` | Optional HTTP port override; defaults to `8080`. |
+| `SPRING_PROFILES_ACTIVE` | Optional Spring profile selector; use `prod` to enable production-specific configuration and validation. |
 | `DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection. Production values are required through the deployment secret/configuration store. |
 | `JWT_SECRET` | Base64-encoded signing key with at least 32 decoded bytes; generate with `openssl rand -base64 32`. |
 | `QR_ENCRYPTION_KEY` | Dedicated Base64-encoded QR AES key; generate with `openssl rand -base64 32`. Do not reuse `JWT_SECRET`. |
 | `QR_LEGACY_JWT_SECRET` | Optional previous `JWT_SECRET` retained only to decrypt existing unversioned QR ciphertext after JWT-secret rotation. Keep it until all legacy QR values are reissued or otherwise migrated. |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_MINUTES` | Optional access/refresh token lifetimes (defaults: 30 and 10080 minutes). |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins. Production must list only trusted origins. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins. For the frontend's default Vite dev server, include `http://127.0.0.1:5173`; production must list only trusted origins. |
 | `FRONTEND_URL` | Frontend origin used in password-reset links. |
 | `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_PASSWORD` | Optional first-run bootstrap super-admin values; use a strong unique password and unset after bootstrap. |
 | `MPESA_BASE_URL`, `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_TRANSACTION_TYPE` | Daraja endpoint and STK configuration. |
@@ -75,14 +78,45 @@ Tests use the fixed URL `jdbc:postgresql://localhost:5432/stadium_ticketing_test
 
 For a fresh local database, schema-only backup, sanitized demo seed and safe setup details, see [database/README.md](../database/README.md). The Flyway Maven goal uses the same migration directory and environment variables without starting the web application.
 
-## Run and test
+## Run locally
+
+Set `DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `QR_ENCRYPTION_KEY` in the backend process environment. Use the same database role and database name used by the fresh restore. Do not put credentials into the JDBC URL or commit populated environment files. Spring Boot does not load `.env` files automatically.
+
+The required signing/encryption keys must be distinct Base64 values with at least 32 decoded bytes. Generate new local keys; never copy production keys into a demo environment. For local Vite development, set `CORS_ALLOWED_ORIGINS` to the exact origin, normally `http://127.0.0.1:5173`, and set `FRONTEND_URL` to the frontend origin for password-reset links.
+
+From `stadium-ticketing-backend`:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
+```
+
+Flyway validates and applies migrations to the configured database during startup. The local API base URL is `http://localhost:8080/api/v1`; check `http://localhost:8080/actuator/health` for the public health endpoint.
+
+## M-Pesa configuration
+
+Checkout and reversal workflows require Safaricom Daraja configuration: `MPESA_BASE_URL`, `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, and the appropriate transaction type. STK and reversal callbacks require the configured callback token and publicly reachable HTTPS callback URLs. Reversal operations additionally require the initiator name and security credential.
+
+`MPESA_SIMULATION_ENABLED` must remain `false`; successful simulated callbacks are not supported. Use only authorized Safaricom sandbox credentials and test phone numbers for a sandbox demonstration. Do not submit a payment or approve a reversal without explicit authorization. A callback is not proof of settlement: the backend requires a conclusive provider query and finance review for uncertain outcomes.
+
+In the `prod` profile, startup validates Daraja settings and callback URL/token requirements. Never put credentials or callback tokens in source control or expose callback tokens in logs.
+
+## Email configuration
+
+Password-reset delivery requires an SMTP service. Configure `SMTP_HOST`, `SMTP_PORT` (default `587`), `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM`. SMTP authentication and STARTTLS default to enabled and are controlled by `SMTP_AUTH` and `SMTP_STARTTLS`. Set `FRONTEND_URL` to the frontend origin so emailed reset links open the correct application.
+
+Registration and ordinary local startup do not require a working SMTP service. Password-reset delivery cannot be demonstrated until mail settings and a reachable mailbox are configured. Never place SMTP credentials in source control.
+
+## Test
+
+From `stadium-ticketing-backend`:
+
+```powershell
 .\mvnw.cmd test
 ```
 
-The complete suite includes database-backed integration tests and therefore needs PostgreSQL credentials for `stadium_ticketing_test`. Daraja is mocked in automated tests; tests do not send real or sandbox M-Pesa requests. Tests do not skip or weaken payment, security or inventory checks.
+The suite includes database-backed integration tests. They use the fixed URL `jdbc:postgresql://localhost:5432/stadium_ticketing_test`; `TestDatabaseConfiguration` rejects other database names before migrations run. Supply `DB_USERNAME` and `DB_PASSWORD` for a dedicated, disposable PostgreSQL 17 test database. Never point tests at a development, demo, or production database containing data to preserve. The restore script intentionally refuses the protected test database name.
+
+Daraja is mocked in automated tests; tests do not send real or sandbox M-Pesa requests. Tests do not skip or weaken payment, security, or inventory checks.
 
 ## API overview
 

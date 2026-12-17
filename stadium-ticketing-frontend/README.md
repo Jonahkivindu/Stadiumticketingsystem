@@ -1,20 +1,64 @@
-# Stadium Ticketing frontend
+# Stadium Ticketing Frontend
 
-React, JavaScript, and Vite foundation for the existing Stadium Ticketing backend.
+React single-page application for the Stadium Ticketing System. It calls the Spring Boot backend; it does not connect directly to PostgreSQL.
 
-## Run locally
+## Requirements and installation
+
+- Node.js `^20.19.0` or `>=22.12.0` (required by Vite 7).
+- npm.
+
+From this directory, install the locked dependencies:
 
 ```powershell
-npm install
+npm ci
+```
+
+## Backend connection and environment
+
+The shared Axios client uses `VITE_API_BASE_URL`. Its default is `http://localhost:8080/api/v1`. Set the variable before starting Vite or building if the backend uses another host or port:
+
+```powershell
+$env:VITE_API_BASE_URL = 'http://localhost:8080/api/v1'
+```
+
+Vite reads `VITE_*` values at build time. Restart the dev server or rebuild after changing them. Do not put credentials, JWTs, callback tokens, or any secret in a `VITE_*` variable; those values are exposed to browser code.
+
+The backend must allow the exact frontend origin in `CORS_ALLOWED_ORIGINS`. The current Vite configuration binds to `127.0.0.1` and normally serves at `http://127.0.0.1:5173`; add that origin to the backend's development CORS setting. `FRONTEND_URL` is a separate backend setting used for password-reset links. See the [backend configuration](../stadium-ticketing-backend/README.md).
+
+## Development
+
+With the backend running and reachable at the configured API URL:
+
+```powershell
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` in a local `.env` file when connecting to the backend. The default is `http://localhost:8080/api/v1`.
+Open the local URL printed by Vite. Public match discovery can be viewed without signing in. Customer reservations, checkout, tickets, wallet, loyalty, and profile routes require a customer account. Staff and gate routes require the corresponding backend role.
 
-## Current milestone
+## Build and preview
 
-The customer home, match listings, event details, seat selection, reservations, checkout, tickets, wallet, loyalty, and profile flows use backend APIs. Login, customer registration, forgot-password, reset-password, password changes, refresh-token rotation, and logout use the authentication endpoints.
+```powershell
+npm run build
+npm run preview
+```
 
-The admin and gate areas use backend data and role-restricted routes. Unavailable modules are labeled explicitly and do not show mock records or simulated mutations.
+The build produces static files in `dist/`; `npm run preview` serves that build locally. Set `VITE_API_BASE_URL` before `npm run build` so the production bundle points at the intended backend. The backend must also allow the deployed frontend origin (or the preview origin printed by Vite) through its CORS configuration.
 
-`src/services/api.js` is the shared Axios client. The customer auth context keeps access and refresh tokens in memory only; it uses the backend's one-time refresh-token rotation and does not add browser storage. Reloading the page requires signing in again. PDF ticket downloads use `src/services/ticketDownloads.js` and Axios blob responses, separate from JSON response handling.
+## Tests
+
+```powershell
+npm run test
+```
+
+Vitest runs the frontend suite in a simulated DOM environment. The latest recorded run passed 68 tests across 21 files; this is not a substitute for checking a deployment against its configured backend.
+
+## Implemented areas and limits
+
+- Customer registration, sign-in, password recovery, profile, match browsing, ticket-class pricing, seat selection, reservations, checkout/status, tickets and PDF downloads.
+- Ticket wallet and loyalty balance views.
+- Role-restricted administration and gate-scanning pages connected to backend data.
+- Customer refund requests currently have no customer-facing form in this frontend; the backend request API is documented in the backend integration guide.
+
+Unavailable modules do not show mock records or simulated mutations. The customer auth context keeps access and refresh tokens in memory only; reloading the page requires signing in again. QR values are supplied by the backend for issued tickets; no code is fabricated when the backend does not return one.
+
+See the [demonstration guide](../docs/DEMONSTRATION_GUIDE.md), [troubleshooting guide](../docs/TROUBLESHOOTING.md), and [API integration guide](../stadium-ticketing-backend/docs/FRONTEND_API_INTEGRATION_GUIDE.md).
