@@ -2,7 +2,9 @@
 
 ## Audit status
 
-**Conditional sign-off.** The user confirmed that this checkout (V1–V15 plus V5_1) is the canonical migration chain; older V28–V33 references do not apply. The latest Surefire reports identify `stadium_ticketing_test`, validate 16 migrations, and report schema version 15. The supplied Flyway history also shows V1–V15 successful. `AdminOperationsIntegrationTests` passed 6/6 and `PaymentRefundIntegrationTests` passed 11/11 (17/17 total, `BUILD SUCCESS`). The post-audit full Maven suite has not run.
+**Conditional sign-off (historical audit snapshot).** At the time of this audit, the canonical chain was V1–V15 plus V5_1; older V28–V33 references did not apply. The Surefire reports identified `stadium_ticketing_test`, validated 16 migrations, and reported schema version 15. The supplied Flyway history also showed V1–V15 successful. `AdminOperationsIntegrationTests` passed 6/6 and `PaymentRefundIntegrationTests` passed 11/11 (17/17 total, `BUILD SUCCESS`). The post-audit full Maven suite had not run.
+
+The current source tree now also contains V16 (`allow_multiple_tickets_per_match.sql`), for 17 migration scripts total. The test and Flyway evidence in this audit predates V16 and does not establish that V16 has been applied to any database.
 
 The user-provided pre-audit Maven result was **79 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**; it predates the audit changes. A later focused run reported `AdminOperationsIntegrationTests` 6/6 and `PaymentRefundIntegrationTests` 11/11, with the Surefire output naming `stadium_ticketing_test`, Flyway schema version 15, and 16 validated migrations. The current execution runner does not have the database credentials, so the complete post-audit suite remains unverified.
 

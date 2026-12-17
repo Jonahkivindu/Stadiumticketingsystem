@@ -1,0 +1,18 @@
+# Private local PostgreSQL schema backups and incomplete files
+backups/
+*.dump
+*.backup
+*.pgdump
+*.sql.gz
+*.tar.gz
+*.partial
+
+# Local credentials and key files
+.env
+.env.*
+!.env.example
+.pgpass
+*.pem
+*.key
+*.p12
+*.pfx

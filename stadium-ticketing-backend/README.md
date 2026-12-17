@@ -67,11 +67,13 @@ New encrypted QR values use the `v2.` format and `QR_ENCRYPTION_KEY`. Existing u
 
 Flyway owns schema creation and upgrades; Hibernate schema generation is disabled. Apply migrations by starting the application with the intended database configuration. Never point a migration or test run at a production or development database unintentionally.
 
-This checkout contains 16 migration scripts: V1–V15 plus V5_1. V3 creates the original 10,000-seat inventory and V9 reshapes it to the final 8-stand, 32-section, 640-row, 10,000-seat layout and verifies the totals. V10 removes the historical team dependencies; later migrations add payment, wallet, refund and callback durability constraints/features. V15 adds durable reversal-callback storage and uniqueness for provider reversal transaction IDs.
+This checkout contains 17 migration scripts: V1–V16 plus V5_1 (Flyway version 5.1). V3 creates the original 10,000-seat inventory and V9 reshapes it to the final 8-stand, 32-section, 640-row, 10,000-seat layout and verifies the totals. V10 removes the historical team dependencies; later migrations add payment, wallet, refund and callback durability constraints/features. V15 adds durable reversal-callback storage and uniqueness for provider reversal transaction IDs. V16 permits a customer to hold multiple distinct seats for the same match.
 
-This checkout is the canonical migration chain for this backend; older V28–V33 references belong to a different lineage and do not override these files. V15 is the intended next migration after V14. Saved test output previously showed `stadium_ticketing_test` at schema version 14, but that is historical evidence only; inspect the current test-database Flyway history before applying or claiming V15 is applied. Never edit an already-applied migration; add a forward migration only when a schema change is necessary.
+This checkout is the canonical migration chain for this backend; older V28–V33 references belong to a different lineage and do not override these files. Saved test output reporting schema version 15 predates V16 and is historical evidence only; do not infer the current state of any database from it. Never edit an already-applied migration; add a forward migration only when a schema change is necessary.
 
 Tests use the fixed URL `jdbc:postgresql://localhost:5432/stadium_ticketing_test`; `TestDatabaseConfiguration` rejects other database names before migrations run. Set `DB_USERNAME` and `DB_PASSWORD` in the test process. Do not change the test URL or bypass its guard.
+
+For a fresh local database, schema-only backup, sanitized demo seed and safe setup details, see [database/README.md](../database/README.md). The Flyway Maven goal uses the same migration directory and environment variables without starting the web application.
 
 ## Run and test
 

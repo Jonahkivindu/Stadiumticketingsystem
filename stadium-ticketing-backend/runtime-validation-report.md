@@ -18,6 +18,8 @@
 
 The 79-test result covers the source state before the final audit changes. The later focused results verify the V15 migration and these two database-backed regression classes only; they do not substitute for the complete post-audit suite.
 
+The current source tree additionally contains V16, making the present migration chain V1–V16 plus V5_1 (17 scripts). All database execution evidence in this report predates V16; no application database was checked or migrated as part of the current documentation work.
+
 ## Database safety
 
 - Automated tests are pinned to `jdbc:postgresql://localhost:5432/stadium_ticketing_test`; `TestDatabaseConfiguration` rejects other database names before migrations.
@@ -28,7 +30,7 @@ The 79-test result covers the source state before the final audit changes. The l
 
 ## Post-audit changes and validation status
 
-- The canonical source chain for this backend is V1–V15 plus V5_1; the test-database Surefire report confirms V15 at schema version 15.
+- The source chain covered by the earlier test-database evidence was V1–V15 plus V5_1 and reported schema version 15. The current source also contains V16, which that historical test evidence did not run.
 - Reservation creation and admin seat deactivation now lock the same physical seat row first; `AdminOperationsIntegrationTests` passed 6/6.
 - Manual Daraja reconciliation now performs the provider query outside the database transaction.
 - Focused unit tests cover early reversal-callback retry, duplicate provider transaction rejection, and reconciliation transaction boundaries.
