@@ -1,0 +1,154 @@
+{
+  "info": {
+    "name": "Stadium Ticketing API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "reservationId", "value": "" },
+    { "key": "paymentId", "value": "" },
+    { "key": "matchId", "value": "" },
+    { "key": "seatId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Register customer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fullName\":\"Example Customer\",\"email\":\"customer@example.com\",\"phoneNumber\":\"0712345678\",\"password\":\"ChangeThis123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"customer@example.com\",\"password\":\"ChangeThis123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Published matches",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/matches"
+      }
+    },
+    {
+      "name": "Stadium inventory",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/stadium"
+      }
+    },
+    {
+      "name": "My profile",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/customers/me"
+      }
+    },
+    {
+      "name": "Request password reset",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"customer@example.com\"}"
+        },
+        "url": "{{baseUrl}}/auth/forgot-password"
+      }
+    },
+    {
+      "name": "Reset password",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\":\"<token-from-email>\",\"newPassword\":\"ChangeThis123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/reset-password"
+      }
+    },
+    {
+      "name": "Seat map",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/seat-map"
+      }
+    },
+    {
+      "name": "Create reservation",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"matchId\":\"{{matchId}}\",\"seatId\":\"{{seatId}}\"}"
+        },
+        "url": "{{baseUrl}}/reservations"
+      }
+    },
+    {
+      "name": "Start M-Pesa checkout",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reservationId\":\"{{reservationId}}\",\"phoneNumber\":\"0712345678\",\"pointsToRedeem\":0}"
+        },
+        "url": "{{baseUrl}}/payments/mpesa/stk-push"
+      }
+    },
+    {
+      "name": "Check payment",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/payments/{{paymentId}}/status"
+      }
+    },
+    {
+      "name": "My tickets",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/customers/me/tickets"
+      }
+    },
+    {
+      "name": "Validate ticket at gate",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"qrToken\":\"<opaque-ticket-qr-token>\",\"matchId\":\"{{matchId}}\",\"deviceReference\":\"gate-device-1\"}"
+        },
+        "url": "{{baseUrl}}/gate/scans/validate"
+      }
+    }
+  ]
+}
