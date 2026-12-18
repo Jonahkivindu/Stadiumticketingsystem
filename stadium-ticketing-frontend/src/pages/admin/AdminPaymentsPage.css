@@ -1,0 +1,251 @@
+.admin-payment-filters {
+  display: grid;
+  grid-template-columns: minmax(210px, 2fr) repeat(3, minmax(145px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.admin-payment-filters label {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-payment-filters label span {
+  color: #536278;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.admin-payment-filters input,
+.admin-payment-filters select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  color: #17283e;
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 10px;
+}
+
+.admin-payment-filters button {
+  justify-self: start;
+  min-height: 40px;
+}
+
+.admin-payment-count {
+  margin: 0 0 12px;
+  color: #526179;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.payment-status {
+  display: inline-flex !important;
+  width: fit-content;
+  margin: 0 !important;
+  padding: 5px 8px;
+  color: #526179 !important;
+  background: #eef1f5;
+  border-radius: 999px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.payment-status--pending,
+.payment-status--initiated {
+  color: #80580c !important;
+  background: #fff4d7;
+}
+
+.payment-status--successful {
+  color: #176b50 !important;
+  background: #eaf7f1;
+}
+
+.payment-status--failed,
+.payment-status--cancelled {
+  color: #8a3434 !important;
+  background: #fff0f0;
+}
+
+.payment-currency,
+.payment-review-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.payment-review-note {
+  color: #80580c;
+  line-height: 1.45;
+}
+
+.payment-row-actions {
+  flex-wrap: wrap;
+  min-width: 150px;
+}
+
+.payment-row-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.admin-payment-details-cell {
+  padding: 14px !important;
+  background: #f8fafc;
+}
+
+.admin-payment-details {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.admin-payment-details h2 {
+  margin: 0;
+  color: #071426;
+  font-size: 13px;
+}
+
+.admin-payment-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.admin-payment-details dl div {
+  min-width: 0;
+  padding: 10px;
+  background: #f7f9fb;
+  border-radius: 8px;
+}
+
+.admin-payment-details dt {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.admin-payment-details dd {
+  margin: 5px 0 0;
+  color: #071426;
+  font-size: 10px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.payment-failure-reason {
+  margin: 0;
+  padding: 10px 12px;
+  color: #8a3434;
+  background: #fff5f5;
+  border-radius: 8px;
+  font-size: 9px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-payment-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(5 18 35 / 62%);
+}
+
+.admin-payment-dialog {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 520px);
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e6eaf0;
+  border-radius: 14px;
+  box-shadow: 0 24px 80px rgb(4 13 27 / 28%);
+}
+
+.admin-payment-dialog__eyebrow {
+  margin: 0;
+  color: #9b4c25;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.admin-payment-dialog h2 {
+  margin: 0;
+  color: #071426;
+  font-size: 18px;
+}
+
+.admin-payment-dialog > p:not(.admin-payment-dialog__eyebrow) {
+  margin: 0;
+  color: #526179;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.admin-payment-dialog .admin-payment-dialog__warning {
+  padding: 11px 12px;
+  color: #8a3434;
+  background: #fff1f1;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.admin-payment-dialog .admin-form-actions {
+  justify-content: flex-end;
+}
+
+.admin-danger-link {
+  min-height: 38px;
+  padding: 0 12px;
+  color: #fff;
+  background: #a63d3d;
+  border: 1px solid #a63d3d;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.admin-danger-link:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+@media (max-width: 860px) {
+  .admin-payment-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-payment-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-payment-filters button,
+  .admin-payment-dialog .admin-form-actions > button {
+    width: 100%;
+  }
+
+  .admin-payment-dialog {
+    padding: 18px;
+  }
+}

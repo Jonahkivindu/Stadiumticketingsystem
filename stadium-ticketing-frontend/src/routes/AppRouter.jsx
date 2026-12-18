@@ -40,6 +40,15 @@ import GateDashboardPage from "../pages/gate/GateDashboardPage.jsx";
 const GateScannerPage = lazy(() => import("../pages/gate/GateScannerPage.jsx"));
 const GateScanHistoryPage = lazy(() => import("../pages/gate/GateScanHistoryPage.jsx"));
 
+const ADMIN_ROLES = [
+  "SUPER_ADMIN",
+  "STADIUM_ADMIN",
+  "TICKETING_MANAGER",
+  "FINANCE_OFFICER",
+  "CUSTOMER_SUPPORT",
+  "REPORTING_OFFICER",
+];
+
 function GateRouteFallback() {
   return <div className="gate-page gate-empty" role="status">Loading gate interface…</div>;
 }
@@ -74,20 +83,26 @@ export default function AppRouter() {
         </Route>
         <Route path="*" element={<Navigate to="/customer" replace />} />
       </Route>
-      <Route path="/admin" element={<RequireStaff />}>
+      <Route path="/admin" element={<RequireStaff roles={ADMIN_ROLES} />}>
         <Route element={<AppShell section="admin" />}>
           <Route index element={<AdminDashboardPage />} />
-          <Route path="matches" element={<AdminMatchesPage />} />
-          <Route path="matches/:matchId" element={<AdminMatchDetailPage />} />
-          <Route path="stadium" element={<AdminSeatingPage />} />
-          <Route path="pricing" element={<AdminPricingPage />} />
+          <Route element={<RequireStaff roles={["SUPER_ADMIN", "TICKETING_MANAGER"]} />}>
+            <Route path="matches" element={<AdminMatchesPage />} />
+            <Route path="matches/:matchId" element={<AdminMatchDetailPage />} />
+          </Route>
+          <Route element={<RequireStaff roles={["SUPER_ADMIN", "STADIUM_ADMIN", "TICKETING_MANAGER"]} />}>
+            <Route path="stadium" element={<AdminSeatingPage />} />
+          </Route>
+          <Route element={<RequireStaff roles={["SUPER_ADMIN", "TICKETING_MANAGER"]} />}>
+            <Route path="pricing" element={<AdminPricingPage />} />
+          </Route>
           <Route element={<RequireStaff roles={["SUPER_ADMIN"]} />}>
             <Route path="staff" element={<AdminStaffPage />} />
           </Route>
           <Route element={<RequireStaff roles={["SUPER_ADMIN","TICKETING_MANAGER"]} />}><Route path="discounts" element={<AdminDiscountsPage />} /></Route>
           <Route element={<RequireStaff roles={["SUPER_ADMIN","TICKETING_MANAGER","CUSTOMER_SUPPORT"]} />}><Route path="reservations" element={<AdminReservationsPage />} /></Route>
           <Route element={<RequireStaff roles={["SUPER_ADMIN","FINANCE_OFFICER"]} />}><Route path="payments" element={<AdminPaymentsPage />} /></Route>
-          <Route element={<RequireStaff roles={["SUPER_ADMIN","FINANCE_OFFICER"]} />}><Route path="refunds" element={<AdminRefundsPage />} /></Route>
+          <Route element={<RequireStaff roles={["SUPER_ADMIN","FINANCE_OFFICER","CUSTOMER_SUPPORT"]} />}><Route path="refunds" element={<AdminRefundsPage />} /></Route>
           <Route element={<RequireStaff roles={["SUPER_ADMIN","CUSTOMER_SUPPORT"]} />}><Route path="customers" element={<AdminCustomersPage />} /></Route>
           <Route element={<RequireStaff roles={["SUPER_ADMIN"]} />}><Route path="gate-attendants" element={<AdminGateAttendantsPage />} /></Route>
           <Route element={<RequireStaff roles={["SUPER_ADMIN","FINANCE_OFFICER","REPORTING_OFFICER"]} />}><Route path="reports" element={<AdminReportsPage />} /></Route>

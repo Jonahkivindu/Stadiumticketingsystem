@@ -163,6 +163,7 @@ export default function MatchDetailPage() {
             <div className="event-facts">
               <div><span className="event-facts__icon"><Clock3 size={17} /></span><span><small>KICK-OFF</small><strong>{formatMatchDate(match.kickoffAt)}</strong></span></div>
               <div><span className="event-facts__icon"><MapPin size={17} /></span><span><small>VENUE</small><strong>{getVenueLabel(match)}</strong></span></div>
+              <div><span className="event-facts__icon"><CalendarDays size={17} /></span><span><small>MATCH STATUS</small><strong>{match.matchStatus?.replaceAll("_", " ") || "Status unavailable"}</strong></span></div>
               <div><span className="event-facts__icon"><Ticket size={17} /></span><span><small>TICKET STATUS</small><strong>{salesLabels[saleState]}</strong></span></div>
             </div>
           </section>

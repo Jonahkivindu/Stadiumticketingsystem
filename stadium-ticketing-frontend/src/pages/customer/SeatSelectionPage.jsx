@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import BookingProgress from "../../components/booking/BookingProgress.jsx";
 import BookingSummary from "../../components/booking/BookingSummary.jsx";
+import DiscountEligibility from "../../components/booking/DiscountEligibility.jsx";
 import SectionSelector from "../../components/booking/SectionSelector.jsx";
 import SeatGrid from "../../components/booking/SeatGrid.jsx";
 import StandSelector from "../../components/booking/StandSelector.jsx";
@@ -182,6 +183,13 @@ export default function SeatSelectionPage() {
                 isLoading={booking.sectionsLoading}
                 error={booking.sectionsError ? getBookingErrorMessage(booking.sectionsError) : null}
                 onRetry={booking.retrySections}
+              />
+            )}
+
+            {booking.selectedSection && selectedPrice && (
+              <DiscountEligibility
+                matchId={matchId}
+                ticketClassId={selectedPrice.ticketClassId}
               />
             )}
 

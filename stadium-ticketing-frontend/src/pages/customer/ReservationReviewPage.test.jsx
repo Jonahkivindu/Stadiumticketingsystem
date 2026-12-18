@@ -126,4 +126,20 @@ describe("reservation detail and cancellation", () => {
     expect(screen.queryByRole("button", { name: /^cancel reservation$/i })).toBeNull();
     expect(cancelReservation).not.toHaveBeenCalled();
   });
+
+  it("refreshes the match price lookup but keeps the reservation's backend-confirmed total", async () => {
+    mockReservationContext();
+    getReservation.mockResolvedValue(heldReservation);
+    getMatchPrices.mockResolvedValue([
+      { matchId: 7, ticketClassId: 3, ticketClass: "WEST", price: "1750.00", currency: "KES" },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText("RSV-81")).toBeTruthy();
+    const summary = screen.getByRole("region", { name: "City Derby" });
+    expect(summary.textContent).toMatch(/1,200\.00/);
+    expect(summary.textContent).not.toMatch(/1,750\.00/);
+    expect(getMatchPrices).toHaveBeenCalledWith(7, expect.any(Object));
+  });
 });

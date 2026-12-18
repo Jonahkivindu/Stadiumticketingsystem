@@ -9,9 +9,9 @@ export default function Sidebar({ section, open, onClose }) {
   const SectionIcon = config.icon;
   const { user, signOut } = useAuth();
   const roles = Array.isArray(user?.roles) ? user.roles : [];
-  const navigation = section === "admin"
-    ? config.navigation.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)))
-    : config.navigation;
+  const navigation = config.navigation.filter(
+    (item) => !item.roles || item.roles.some((role) => roles.includes(role)),
+  );
 
   return (
     <>

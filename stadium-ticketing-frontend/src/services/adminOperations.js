@@ -26,6 +26,14 @@ export const refunds = {
   approve: (id) => api.post(`/admin/refunds/${encodeURIComponent(id)}/approve`),
   reject: (id, reason) => api.post(`/admin/refunds/${encodeURIComponent(id)}/reject`, { reason }),
   resolve: (id, body) => api.post(`/admin/refunds/${encodeURIComponent(id)}/manual-resolution`, body),
+  forCustomer: (customerId, config) => api.get(
+    `/admin/customers/${encodeURIComponent(customerId)}/refunds`,
+    config,
+  ),
+  requestForCustomer: (customerId, paymentId, reason) => api.post(
+    `/admin/customers/${encodeURIComponent(customerId)}/payments/${encodeURIComponent(paymentId)}/refund-requests`,
+    { reason },
+  ),
 };
 
 export const customers = {

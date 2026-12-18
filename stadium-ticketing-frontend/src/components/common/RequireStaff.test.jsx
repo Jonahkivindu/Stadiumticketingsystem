@@ -37,6 +37,91 @@ describe("staff route guard", () => {
     expect(screen.getByText("Staff administration")).toBeTruthy();
   });
 
+  it("allows ticketing managers on match administration routes", () => {
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["TICKETING_MANAGER"] } });
+    renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Staff administration")).toBeTruthy();
+  });
+
+  it("allows only ticketing managers and super admins on discount management routes", () => {
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["TICKETING_MANAGER"] } });
+    const managerView = renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Staff administration")).toBeTruthy();
+    managerView.unmount();
+
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["SUPER_ADMIN"] } });
+    const adminView = renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Staff administration")).toBeTruthy();
+    adminView.unmount();
+
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["STADIUM_ADMIN"] } });
+    renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Customer portal")).toBeTruthy();
+  });
+
+  it("allows only the backend-authorized roles on reservation administration routes", () => {
+    for (const role of ["SUPER_ADMIN", "TICKETING_MANAGER", "CUSTOMER_SUPPORT"]) {
+      useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: [role] } });
+      const view = renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER", "CUSTOMER_SUPPORT"]);
+      expect(screen.getByText("Staff administration")).toBeTruthy();
+      view.unmount();
+    }
+
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["FINANCE_OFFICER"] } });
+    renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER", "CUSTOMER_SUPPORT"]);
+    expect(screen.getByText("Customer portal")).toBeTruthy();
+  });
+
+  it("allows only finance officers and super admins on payment administration routes", () => {
+    for (const role of ["SUPER_ADMIN", "FINANCE_OFFICER"]) {
+      useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: [role] } });
+      const view = renderGuard(["SUPER_ADMIN", "FINANCE_OFFICER"]);
+      expect(screen.getByText("Staff administration")).toBeTruthy();
+      view.unmount();
+    }
+
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["CUSTOMER_SUPPORT"] } });
+    renderGuard(["SUPER_ADMIN", "FINANCE_OFFICER"]);
+    expect(screen.getByText("Customer portal")).toBeTruthy();
+  });
+
+  it("allows customer support to enter the refunds route alongside finance roles", () => {
+    for (const role of ["SUPER_ADMIN", "FINANCE_OFFICER", "CUSTOMER_SUPPORT"]) {
+      useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: [role] } });
+      const view = renderGuard(["SUPER_ADMIN", "FINANCE_OFFICER", "CUSTOMER_SUPPORT"]);
+      expect(screen.getByText("Staff administration")).toBeTruthy();
+      view.unmount();
+    }
+
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["TICKETING_MANAGER"] } });
+    renderGuard(["SUPER_ADMIN", "FINANCE_OFFICER", "CUSTOMER_SUPPORT"]);
+    expect(screen.getByText("Customer portal")).toBeTruthy();
+  });
+
+  it("blocks stadium administrators from ticket pricing routes", () => {
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["STADIUM_ADMIN"] } });
+    renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Customer portal")).toBeTruthy();
+  });
+
+  it("allows stadium administrators on stadium administration routes", () => {
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["STADIUM_ADMIN"] } });
+    renderGuard(["SUPER_ADMIN", "STADIUM_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Staff administration")).toBeTruthy();
+  });
+
+  it("blocks roles not authorized to administer stadium seating", () => {
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["FINANCE_OFFICER"] } });
+    renderGuard(["SUPER_ADMIN", "STADIUM_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Customer portal")).toBeTruthy();
+  });
+
+  it("blocks staff roles that cannot administer matches", () => {
+    useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["STADIUM_ADMIN"] } });
+    renderGuard(["SUPER_ADMIN", "TICKETING_MANAGER"]);
+    expect(screen.getByText("Customer portal")).toBeTruthy();
+  });
+
   it("redirects a customer away from staff routes", () => {
     useAuth.mockReturnValue({ isAuthenticated: true, user: { roles: ["CUSTOMER"] } });
     renderGuard(["SUPER_ADMIN"]);

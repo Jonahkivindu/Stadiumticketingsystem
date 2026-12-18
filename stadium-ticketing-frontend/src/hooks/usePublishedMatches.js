@@ -19,7 +19,10 @@ export function usePublishedMatches() {
         if (!Array.isArray(result)) {
           throw new Error("The match service returned an unexpected response.");
         }
-        setMatches(result);
+        setMatches(result.filter((match) =>
+          match?.publicationStatus === "PUBLISHED" &&
+          match?.matchStatus === "SCHEDULED",
+        ));
       })
       .catch((requestError) => {
         if (controller.signal.aborted) return;

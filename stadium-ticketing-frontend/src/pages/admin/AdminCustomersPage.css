@@ -1,0 +1,178 @@
+.admin-customer-toolbar {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(170px, 220px) auto auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.admin-customer-toolbar label {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-customer-toolbar label > span:first-child {
+  color: #536278;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.admin-customer-search__input {
+  display: flex;
+  min-width: 0;
+  height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  color: #66758a;
+  border: 1px solid #dfe6ef;
+  border-radius: 7px;
+}
+
+.admin-customer-search__input input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  color: #17283e;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 10px;
+}
+
+.admin-customer-status-filter select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  color: #17283e;
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 10px;
+}
+
+.admin-customer-toolbar button {
+  min-height: 40px;
+}
+
+.admin-customer-count {
+  margin: 0 0 12px;
+  color: #526179;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.customer-account-status {
+  display: inline-flex;
+  width: fit-content;
+  padding: 5px 8px;
+  color: #526179;
+  background: #eef1f5;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.customer-account-status--active {
+  color: #176b50;
+  background: #eaf7f1;
+}
+
+.customer-account-status--suspended {
+  color: #8a3434;
+  background: #fff0f0;
+}
+
+.customer-account-status--inactive {
+  color: #80580c;
+  background: #fff4d7;
+}
+
+.admin-customer-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(5 18 35 / 62%);
+}
+
+.admin-customer-dialog {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 520px);
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e6eaf0;
+  border-radius: 14px;
+  box-shadow: 0 24px 80px rgb(4 13 27 / 28%);
+}
+
+.admin-customer-dialog__eyebrow {
+  margin: 0;
+  color: #61728a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.admin-customer-dialog h2 {
+  margin: 0;
+  color: #071426;
+  font-size: 17px;
+}
+
+.admin-customer-dialog > p:not(.admin-customer-dialog__eyebrow) {
+  margin: 0;
+  color: #46566d;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.admin-customer-dialog .admin-customer-dialog__warning {
+  padding: 11px 12px;
+  color: #80580c;
+  background: #fff7e2;
+  border-radius: 8px;
+}
+
+.admin-customer-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.admin-customer-dialog__actions button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+@media (max-width: 760px) {
+  .admin-customer-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-customer-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-customer-toolbar button {
+    width: 100%;
+  }
+
+  .admin-customer-dialog {
+    padding: 18px;
+  }
+}

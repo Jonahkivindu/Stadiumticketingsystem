@@ -1,4 +1,5 @@
 import { api } from "./api.js";
+import { fromStadiumDateTimeInput } from "../utils/matchDateTime.js";
 
 export function getAdminDashboard(config) {
   return api.get("/admin/reports", config);
@@ -11,23 +12,72 @@ export function getMatches(config) {
 export function getMatch(matchId, config) {
   return api.get(`/admin/matches`, config).then((matches) =>
     Array.isArray(matches)
-      ? matches.find((match) => String(match.id ?? match.matchId) === String(matchId)) ?? null
+      ? matches.find((match) => String(match.id) === String(matchId)) ?? null
       : null,
   );
 }
 
+export function serializeMatchRequest(match) {
+  return {
+    title: String(match.title ?? "").trim(),
+    description: String(match.description ?? "").trim() || null,
+    kickoffAt: match.kickoffAt
+      ? fromStadiumDateTimeInput(match.kickoffAt)
+      : null,
+    salesOpenAt: match.salesOpenAt
+      ? fromStadiumDateTimeInput(match.salesOpenAt)
+      : null,
+    salesCloseAt: match.salesCloseAt
+      ? fromStadiumDateTimeInput(match.salesCloseAt)
+      : null,
+  };
+}
+
 export function createMatch(match) {
-  return api.post("/admin/matches", {
-    title: match.matchTitle,
-    description: match.description || null,
-    kickoffAt: new Date(`${match.matchDate}T${match.kickoffTime}:00`).toISOString(),
-    salesOpenAt: match.salesOpenAt,
-    salesCloseAt: match.salesCloseAt,
+  return api.post("/admin/matches", serializeMatchRequest(match));
+}
+
+export function updateMatch(matchId, match) {
+  return api.put(`/admin/matches/${encodeURIComponent(matchId)}`, serializeMatchRequest(match));
+}
+
+function postMatchAction(matchId, action) {
+  return api.post(`/admin/matches/${encodeURIComponent(matchId)}/${action}`);
+}
+
+export function publishMatch(matchId) {
+  return postMatchAction(matchId, "publish");
+}
+
+export function unpublishMatch(matchId) {
+  return postMatchAction(matchId, "unpublish");
+}
+
+export function postponeMatch(matchId) {
+  return postMatchAction(matchId, "postpone");
+}
+
+export function completeMatch(matchId) {
+  return postMatchAction(matchId, "complete");
+}
+
+export function cancelMatch(matchId) {
+  return postMatchAction(matchId, "cancel");
+}
+
+export function rescheduleMatch(matchId, schedule) {
+  return api.put(`/admin/matches/${encodeURIComponent(matchId)}/reschedule`, {
+    kickoffAt: schedule.kickoffAt,
+    salesOpenAt: schedule.salesOpenAt,
+    salesCloseAt: schedule.salesCloseAt,
   });
 }
 
 export function getStadium(stadiumId = 1, config) {
   return api.get("/stadium", config);
+}
+export function getStands(config) {
+  return api.get("/admin/stands", config);
 }
 export function getSections(config) {
   return api.get("/admin/sections", config);
@@ -37,6 +87,10 @@ export function getRows(config) {
 }
 export function getSeats(config) {
   return api.get("/admin/seats", config);
+}
+
+export function updateSeatStatus(seatId, status) {
+  return api.patch(`/admin/seats/${encodeURIComponent(seatId)}/status`, { status });
 }
 
 export function getMatchInventory(matchId, config) {
