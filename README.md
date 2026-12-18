@@ -22,26 +22,45 @@ The database seed supplies one synthetic published fixture, four ticket-class pr
 
 ```mermaid
 flowchart LR
-    browser["Customer, staff, or gate browser"]
-    frontend["React 19 SPA<br/>Vite 7"]
-    api["Spring Boot REST API<br/>/api/v1"]
-    security["JWT authentication<br/>Spring Security roles"]
-    database[("PostgreSQL 17")]
-    flyway["Flyway migrations"]
-    mpesa["Daraja / M-Pesa<br/>optional"]
-    email["SMTP email<br/>optional"]
+    user["Customer, staff, or gate attendant"]
+    browser["Browser"]
+    spa["React 19 SPA<br/>Vite 7, React Router"]
 
-    browser --> frontend
-    frontend -->|"JSON requests; bearer token on protected routes"| api
-    api --> security
-    api -->|"JPA and JDBC"| database
-    flyway -->|"versioned schema changes"| database
-    api -->|"STK push and status queries"| mpesa
-    mpesa -->|"token-protected callbacks"| api
-    api -->|"password-reset messages"| email
+    subgraph backend["Spring Boot backend"]
+        security["Spring Security<br/>JWT and role checks"]
+        controller["REST controllers<br/>/api/v1"]
+        service["Application services<br/>business rules and transactions"]
+        repository["Spring Data JPA repositories<br/>and JDBC queries"]
+        security --> controller --> service --> repository
+    end
+
+    postgres[("PostgreSQL 17")]
+    flyway["Flyway<br/>versioned migrations"]
+    daraja["Daraja / M-Pesa<br/>optional"]
+    smtp["SMTP email<br/>optional"]
+
+    user --> browser --> spa
+    spa -->|"HTTP JSON request<br/>bearer token on protected requests"| security
+    repository -->|"SQL SELECT, INSERT, UPDATE<br/>and transaction commits"| postgres
+    postgres -->|"query results and persisted state"| repository
+    controller -->|"HTTP JSON response"| spa
+    flyway -->|"DDL migrations and history"| postgres
+    service -->|"STK push and status queries"| daraja
+    daraja -->|"token-protected callbacks"| controller
+    service -->|"password-reset email"| smtp
 ```
 
-The frontend does not connect directly to PostgreSQL. Spring Security protects authenticated and role-specific operations. Flyway owns schema creation and upgrades; Hibernate schema generation is disabled. See the [architecture guide](docs/ARCHITECTURE.md) for component responsibilities and end-to-end flows.
+The browser never connects directly to PostgreSQL. It sends HTTP requests to the React app's configured API base URL; Axios forwards JSON requests to the Spring Boot API. Spring Security checks JWT authentication and roles before protected operations reach controllers and services. Repositories use JPA or JDBC to query and update PostgreSQL, then the API returns JSON for the frontend to render. Flyway applies schema changes and records migration history; Hibernate schema generation is disabled. The local API is `http://localhost:8080/api/v1`, the Vite development server is normally `http://127.0.0.1:5173`, and PostgreSQL normally listens on port `5432`. See the [architecture guide](docs/ARCHITECTURE.md) for component responsibilities and full business flows.
+
+### Example: match discovery and seat reservation
+
+1. The frontend requests `GET /api/v1/matches`; the backend queries published matches and returns JSON for the match list.
+2. The customer opens a match. The frontend requests its prices and seat availability; the backend reads the match-specific data from PostgreSQL.
+3. After the customer selects a seat, the frontend sends `POST /api/v1/reservations` with the customer bearer token.
+4. The backend authorizes the customer, checks match and seat availability, and starts a transaction. It locks the physical seat and its match inventory, claims the customer entitlement, then writes a reservation and changes inventory to `HELD` with a ten-minute expiry.
+5. PostgreSQL commits the transaction. The API returns the reservation and expiry details; the frontend shows the reservation review and checkout option.
+
+For checkout, the backend applies eligible wallet and loyalty amounts and may initiate an M-Pesa request for an eligible remainder. Payment callbacks are recorded but do not by themselves prove settlement; provider reconciliation must confirm success before the backend issues a ticket and QR token. A gate scan sends the ticket's QR token back to the API for validation and scan-history persistence.
 
 ## 🧰 Technology stack
 
@@ -117,9 +136,9 @@ Start your local PostgreSQL 17 service, then run this from the repository root:
 
 The script refuses to overwrite an existing database, connects only to a local PostgreSQL server, applies Flyway migrations, and loads synthetic seed data. It protects the test database name and does not start the web application or call M-Pesa. If the example database already exists, choose another unused name; do not drop or overwrite an existing database. See the [database guide](database/README.md) for details.
 
-### 3. Configure and start the backend
+### 3. Configure and start the backend (Terminal 1)
 
-Open a PowerShell window at the repository root. Set local database values in the process environment; keep the password and generated keys private. Spring Boot does not load `.env` files automatically.
+Open the first PowerShell terminal at the repository root after restoring the database. Set the database connection, CORS origin, and frontend reset-link origin in this terminal. Spring Boot does not load `.env` files automatically; these settings are process environment variables.
 
 ```powershell
 $env:DATABASE_URL = 'jdbc:postgresql://localhost:5432/stadium_ticketing_dev'
@@ -148,9 +167,11 @@ Set-Location .\stadium-ticketing-backend
 
 The database entries in angle brackets are placeholders. Generate distinct local JWT and QR keys; the commands above create process-only keys without saving them to a file. The application validates/applies Flyway migrations at startup. Check health at <http://localhost:8080/actuator/health>.
 
-### 4. Install and start the frontend
+Leave the backend terminal open while using the application. If startup reports a database connection error, confirm `DATABASE_URL`, `DB_USERNAME`, and `DB_PASSWORD` point to the same local database and role used by the restore step.
 
-Open a second PowerShell window at the repository root:
+### 4. Install and start the frontend (Terminal 2)
+
+Open a second PowerShell terminal at the repository root. The frontend uses the backend base URL including `/api/v1`:
 
 ```powershell
 Set-Location .\stadium-ticketing-frontend
@@ -159,7 +180,7 @@ $env:VITE_API_BASE_URL = 'http://localhost:8080/api/v1'
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). The backend CORS allow-list must include that exact origin. `VITE_API_BASE_URL` is embedded at build time; never put credentials or other secrets in a `VITE_*` variable.
+Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). The backend `CORS_ALLOWED_ORIGINS` value must include that exact origin. `VITE_API_BASE_URL` is embedded at build time; never put credentials or other secrets in a `VITE_*` variable. Keep both terminals running during local use.
 
 ## 🔐 Environment configuration
 
