@@ -44,13 +44,21 @@ npm run preview
 
 The build produces static files in `dist/`; `npm run preview` serves that build locally. Set `VITE_API_BASE_URL` before `npm run build` so the production bundle points at the intended backend. The backend must also allow the deployed frontend origin (or the preview origin printed by Vite) through its CORS configuration.
 
+## Mobile Gate Attendance and installation
+
+The application can be installed from its web app manifest. Android Chrome offers **Install app** or **Add to Home screen** from the browser menu. On iPhone, open the site in Safari, use **Share**, then choose **Add to Home Screen**.
+
+Camera scanning requires a secure browser context: use HTTPS on deployed or LAN sites, or localhost for local development. Plain HTTP deployments cannot access the camera. Ticket verification always requires a live connection to the backend; the app does not cache tickets, QR credentials, authentication tokens, or verification responses for offline use. The current authentication session is held in memory, so a reload or fresh app launch requires signing in again.
+
+The manifest provides install metadata and icons only. No service worker or offline verification has been added.
+
 ## Tests
 
 ```powershell
 npm run test
 ```
 
-Vitest runs the frontend suite in a simulated DOM environment. The latest recorded run passed 68 tests across 21 files; this is not a substitute for checking a deployment against its configured backend.
+Vitest runs the frontend suite in a simulated DOM environment. This is not a substitute for checking a deployment against its configured backend.
 
 ## Implemented areas and limits
 

@@ -17,7 +17,7 @@ export default function AppShell({ section }) {
   }, [config, location.pathname]);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell app-shell--${section}`}>
       <Sidebar section={section} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="app-shell__main">
         <Topbar sectionTitle={currentTitle} onMenuClick={() => setSidebarOpen(true)} />

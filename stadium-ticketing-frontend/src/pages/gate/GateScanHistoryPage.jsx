@@ -3,76 +3,154 @@ import { Search } from "lucide-react";
 import PageHeader from "../../components/common/PageHeader.jsx";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
 import { getRecentGateScans } from "../../services/tickets.js";
+import {
+  filterGateScans,
+  formatGateScanTime,
+  GATE_SCAN_RESULTS,
+  getGateScanLabel,
+  getGateScanTone,
+} from "../../utils/gateScans.js";
+import "./GateAttendance.css";
 
 export default function GateScanHistoryPage() {
-  const [scans, setScans] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [scanState, setScanState] = useState({ status: "loading", scans: [], error: null });
+  const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  usePageTitle("Recent scans");
+  const [result, setResult] = useState("ALL");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  usePageTitle("Scan History");
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
+    setScanState({ status: "loading", scans: [], error: null });
     getRecentGateScans({ signal: controller.signal })
       .then((response) => {
-        if (!Array.isArray(response)) throw new Error("The gate scan-history service returned an unexpected response.");
-        setScans(response);
+        if (!Array.isArray(response)) {
+          throw new Error("The scan-history service returned an unexpected response.");
+        }
+        if (!controller.signal.aborted) {
+          setScanState({ status: "loaded", scans: response, error: null });
+        }
       })
-      .catch((requestError) => {
-        if (!controller.signal.aborted) setError(requestError.message || "Scan history could not be loaded.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setScanState({ status: "error", scans: [], error });
+        }
       });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
-  const visible = useMemo(() => scans.filter((scan) => {
-    const accepted = String(scan.result || "").toUpperCase() === "VALID";
-    const matchesFilter = filter === "all"
-      || (filter === "accepted" && accepted)
-      || (filter === "rejected" && !accepted);
-    const searchable = [scan.ticketNumber, scan.result, scan.deviceReference]
-      .filter(Boolean).join(" ").toLowerCase();
-    return matchesFilter && (!search.trim() || searchable.includes(search.trim().toLowerCase()));
-  }), [filter, scans, search]);
+  const visibleScans = useMemo(
+    () => filterGateScans(scanState.scans, {
+      search,
+      result,
+      from: fromDate,
+      to: toDate,
+    }),
+    [fromDate, result, scanState.scans, search, toDate],
+  );
 
   return (
-    <div className="gate-page">
-      <PageHeader eyebrow="GATE HISTORY" title="Recent scans" description="Authoritative scan records returned by the backend." />
-      <div className="gate-history-toolbar">
-        <label><Search size={16} /><span className="visually-hidden">Search scan records</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reference or status" /></label>
-        <div role="group" aria-label="Filter scan results">
-          {["all", "accepted", "rejected"].map((item) => (
-            <button type="button" key={item} className={filter === item ? "active" : ""} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>
-          ))}
-        </div>
+    <div className="gate-page gate-ops gate-history-page">
+      <PageHeader
+        eyebrow="GATE ATTENDANCE"
+        title="Scan History"
+        description="Review the latest ticket verification records returned by the backend."
+      />
+
+      <div className="gate-history-toolbar" role="search" aria-label="Filter scan history">
+        <label>
+          <span>Search records</span>
+          <span className="gate-history-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Ticket, match, status or device"
+              aria-label="Search ticket, match, status or device"
+            />
+          </span>
+        </label>
+        <label>
+          <span>Result</span>
+          <select value={result} onChange={(event) => setResult(event.target.value)}>
+            <option value="ALL">All results</option>
+            {GATE_SCAN_RESULTS.map((status) => (
+              <option value={status} key={status}>{getGateScanLabel(status)}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>From date</span>
+          <input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
+        </label>
+        <label>
+          <span>To date</span>
+          <input
+            type="date"
+            value={toDate}
+            min={fromDate || undefined}
+            onChange={(event) => setToDate(event.target.value)}
+          />
+        </label>
       </div>
-      {loading && <p className="gate-empty gate-empty--panel" role="status">Loading backend scan history…</p>}
-      {error && <p className="admin-error" role="alert">{error}</p>}
-      {!loading && !error && (visible.length === 0 ? (
-        <p className="gate-empty gate-empty--panel">No backend scan records match this view.</p>
-      ) : (
-        <div className="gate-history-full">
-          {visible.map((scan) => {
-            const accepted = String(scan.result || "").toUpperCase() === "VALID";
-            return (
-              <article key={scan.scanId}>
-                <span className={accepted ? "gate-history-badge gate-history-badge--accepted" : "gate-history-badge"}>{accepted ? "Valid" : "Rejected"}</span>
-                <div>
-                  <strong>{scan.ticketNumber || "Ticket reference unavailable"}</strong>
-                  <small>Backend status: {scan.result || "Not supplied"}</small>
-                  {scan.deviceReference && <small>Device: {scan.deviceReference}</small>}
-                </div>
-                <time>{scan.scannedAt ? new Date(scan.scannedAt).toLocaleString() : "Time not supplied"}</time>
-              </article>
-            );
-          })}
+
+      {scanState.status === "loading" && (
+        <p className="gate-ops__empty" role="status">Loading backend scan history…</p>
+      )}
+      {scanState.status === "error" && (
+        <div className="gate-ops__notice gate-ops__notice--error" role="alert">
+          <p>{scanState.error?.message || "Backend scan history could not be loaded."}</p>
+          <button type="button" className="gate-ops__button gate-ops__button--secondary" onClick={() => setAttempt((value) => value + 1)}>
+            Reload history
+          </button>
         </div>
-      ))}
+      )}
+
+      {scanState.status === "loaded" && (
+        <>
+          <div className="gate-history__heading">
+            <div>
+              <p>{visibleScans.length} shown from {scanState.scans.length} backend record{scanState.scans.length === 1 ? "" : "s"}</p>
+            </div>
+            <span className="gate-ops__status gate-ops__status--neutral">Latest records · max 100</span>
+          </div>
+
+          {scanState.scans.length === 0 ? (
+            <div className="gate-ops__empty gate-ops__empty--card">
+              <p>No scan records have been returned by the backend yet.</p>
+            </div>
+          ) : visibleScans.length === 0 ? (
+            <div className="gate-ops__empty gate-ops__empty--card">
+              <p>No backend records match the selected search and filters.</p>
+            </div>
+          ) : (
+            <div className="gate-history__list" aria-label="Backend scan records">
+              {visibleScans.map((scan, index) => {
+                const status = String(scan.result || "").toUpperCase();
+                return (
+                  <article className="gate-history__item" key={scan.scanId ?? `${scan.ticketNumber}-${index}`}>
+                    <span className={`gate-ops__status gate-ops__status--${getGateScanTone(status)}`}>
+                      {getGateScanLabel(status)}
+                    </span>
+                    <div className="gate-history__reference">
+                      <strong>{scan.ticketNumber || "Ticket reference unavailable"}</strong>
+                      <span>{scan.matchId == null ? "Match unavailable" : `Match #${scan.matchId}`}</span>
+                      {scan.deviceReference && <span>Device: {scan.deviceReference}</span>}
+                    </div>
+                    <time dateTime={scan.scannedAt || undefined}>{formatGateScanTime(scan.scannedAt)}</time>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          <p className="gate-history__limit-note">
+            The backend provides up to the 100 most recent records. Search, date filters, and result filters apply to this returned set; no server-side pagination is available.
+          </p>
+        </>
+      )}
     </div>
   );
 }

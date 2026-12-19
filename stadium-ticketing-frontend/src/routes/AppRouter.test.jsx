@@ -15,6 +15,9 @@ vi.mock("../components/customer/CustomerLayout.jsx", () => ({
 vi.mock("../pages/customer/CustomerHomePage.jsx", () => ({
   default: () => <h1>Customer home page</h1>,
 }));
+vi.mock("../pages/auth/LoginPage.jsx", () => ({
+  default: () => <h1>Sign in page</h1>,
+}));
 vi.mock("../pages/gate/GateDashboardPage.jsx", () => ({
   default: () => <h1>Gate attendance dashboard</h1>,
 }));
@@ -52,9 +55,18 @@ describe("role-separated staff areas", () => {
     expect(screen.getByRole("heading", { name: "Gate attendance dashboard" })).toBeTruthy();
   });
 
-  it("redirects gate attendants away from admin dashboard and module routes", () => {
-    renderAt("/admin/matches", ["GATE_ATTENDANT"]);
-
+  it.each([
+    "/admin",
+    "/admin/matches",
+    "/admin/stadium",
+    "/admin/pricing",
+    "/admin/discounts",
+    "/admin/reservations",
+    "/admin/payments",
+    "/admin/customers",
+    "/admin/refunds",
+  ])("redirects a gate attendant away from %s", (path) => {
+    renderAt(path, ["GATE_ATTENDANT"]);
     expect(screen.getByRole("heading", { name: "Customer home page" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Admin dashboard page" })).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Administration navigation" })).toBeNull();
@@ -78,10 +90,29 @@ describe("role-separated staff areas", () => {
     expect(within(navigation).getByRole("link", { name: "QR Scanner" })).toBeTruthy();
   });
 
-  it("redirects non-gate and non-super-admin staff away from gate routes", () => {
-    renderAt("/gate/scanner", ["TICKETING_MANAGER"]);
+  it.each(["STADIUM_ADMIN", "TICKETING_MANAGER", "FINANCE_OFFICER", "CUSTOMER_SUPPORT", "REPORTING_OFFICER", "CUSTOMER"])(
+    "redirects %s away from direct gate routes",
+    (role) => {
+      renderAt("/gate/scanner", [role]);
+      expect(screen.getByRole("heading", { name: "Customer home page" })).toBeTruthy();
+      expect(screen.queryByRole("complementary", { name: "Gate Attendance navigation" })).toBeNull();
+    },
+  );
 
-    expect(screen.getByRole("heading", { name: "Customer home page" })).toBeTruthy();
-    expect(screen.queryByRole("complementary", { name: "Gate Attendance navigation" })).toBeNull();
+  it("allows SUPER_ADMIN to retain the admin dashboard", () => {
+    renderAt("/admin", ["SUPER_ADMIN"]);
+
+    expect(screen.getByRole("heading", { name: "Admin dashboard page" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Administration navigation" })).toBeTruthy();
+  });
+
+  it("redirects unauthenticated users from direct gate routes to sign-in", () => {
+    useAuth.mockReturnValue({ isAuthenticated: false, user: null });
+    render(
+      <MemoryRouter initialEntries={["/gate/scan-history"]}>
+        <AppRouter />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { name: "Sign in page" })).toBeTruthy();
   });
 });

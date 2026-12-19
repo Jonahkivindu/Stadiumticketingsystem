@@ -1,66 +1,212 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Camera, Clock3, ShieldCheck, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowUpRight,
+  Ban,
+  CalendarClock,
+  CheckCircle2,
+  CircleAlert,
+  Clock3,
+  History,
+  QrCode,
+  RotateCw,
+  ShieldAlert,
+  Ticket,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import PageHeader from "../../components/common/PageHeader.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
-import { getGateSessionScans } from "../../utils/gateSession.js";
 import { getRecentGateScans } from "../../services/tickets.js";
+import { formatGateScanTime, getGateScanLabel, getGateScanStatistics, getGateScanTone } from "../../utils/gateScans.js";
+import "./GateAttendance.css";
+
+const STAT_CARDS = [
+  { key: "accepted", label: "Successful entries", icon: CheckCircle2, tone: "accepted" },
+  { key: "duplicates", label: "Duplicate attempts", icon: RotateCw, tone: "warning" },
+  { key: "invalid", label: "Invalid tickets", icon: ShieldAlert, tone: "rejected" },
+  { key: "cancelled", label: "Cancelled outcomes", icon: Ban, tone: "warning" },
+  { key: "other", label: "Other outcomes", icon: CircleAlert, tone: "neutral" },
+];
+
+function currentDateTime(timestamp) {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(timestamp);
+}
 
 export default function GateDashboardPage() {
   const { user } = useAuth();
-  const scans = getGateSessionScans();
-  const accepted = scans.filter((scan) => scan.accepted).length;
-  const rejected = scans.filter((scan) => !scan.accepted).length;
-  const [historyCount, setHistoryCount] = useState(null);
-  const [historyUnavailable, setHistoryUnavailable] = useState(false);
-  usePageTitle("Gate dashboard");
+  const [scanState, setScanState] = useState({ status: "loading", scans: [], error: null });
+  const [attempt, setAttempt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  usePageTitle("Gate Attendance");
 
   useEffect(() => {
     const controller = new AbortController();
+    setScanState({ status: "loading", scans: [], error: null });
     getRecentGateScans({ signal: controller.signal })
       .then((response) => {
+        if (!Array.isArray(response)) {
+          throw new Error("The scan-history service returned an unexpected response.");
+        }
         if (!controller.signal.aborted) {
-          setHistoryCount(Array.isArray(response) ? response.length : null);
+          setScanState({ status: "loaded", scans: response, error: null });
         }
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setHistoryUnavailable(true);
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setScanState({ status: "error", scans: [], error });
+        }
       });
     return () => controller.abort();
+  }, [attempt]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(intervalId);
   }, []);
 
+  const statistics = useMemo(
+    () => getGateScanStatistics(scanState.scans),
+    [scanState.scans],
+  );
+  const attendantName = user?.fullName || user?.email || "Signed-in attendant";
+  const displayTime = currentDateTime(now);
+
   return (
-    <div className="gate-page">
-      <PageHeader eyebrow="MATCH-DAY ENTRY" title="Gate operations" description="Ticket entry decisions are confirmed only by the backend." />
-      <section className="gate-home-launch">
-        <div>
-          <p className="gate-home-launch__eyebrow">WELCOME, {user?.fullName || user?.email || "ATTENDANT"}</p>
-          <h2>Open ticket scanner</h2>
-          <p>No assigned event or gate is exposed by the current backend contract.</p>
+    <div className="gate-page gate-ops gate-dashboard">
+      <header className="gate-dashboard__hero">
+        <div className="gate-dashboard__intro">
+          <p className="gate-dashboard__eyebrow">STADIUM · MATCH-DAY OPERATIONS</p>
+          <h1>Gate Attendance</h1>
+          <p className="gate-dashboard__description">
+            Verify each ticket against the live entry record before admitting a guest.
+          </p>
+          <div className="gate-dashboard__identity">
+            <span className="gate-dashboard__avatar" aria-hidden="true">
+              {attendantName.trim().charAt(0).toUpperCase()}
+            </span>
+            <div>
+              <span>Signed in as</span>
+              <strong>{attendantName}</strong>
+            </div>
+          </div>
         </div>
-        <Link className="gate-open-scanner" to="/gate/scanner"><Camera size={22} /> Open scanner <ArrowRight size={18} /></Link>
+        <div className="gate-dashboard__hero-action">
+          <div className="gate-dashboard__clock">
+            <Clock3 size={17} aria-hidden="true" />
+            <time dateTime={new Date(now).toISOString()}>{displayTime}</time>
+          </div>
+          <Link className="gate-ops__button gate-ops__button--primary gate-dashboard__scan-link" to="/gate/scanner">
+            <QrCode size={21} aria-hidden="true" />
+            <span>Open QR Scanner</span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+
+      <section className="gate-dashboard__actions" aria-labelledby="gate-quick-actions">
+        <div className="gate-ops__section-heading">
+          <div>
+            <p className="gate-ops__eyebrow">QUICK ACTIONS</p>
+            <h2 id="gate-quick-actions">Your gate workspace</h2>
+          </div>
+        </div>
+        <div className="gate-dashboard__action-grid">
+          <Link className="gate-dashboard__action-card gate-dashboard__action-card--primary" to="/gate/scanner">
+            <span className="gate-dashboard__action-icon"><QrCode size={20} aria-hidden="true" /></span>
+            <span><strong>Scan a ticket</strong><small>Verify entry with the rear camera</small></span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+          <Link className="gate-dashboard__action-card" to="/gate/scan-history">
+            <span className="gate-dashboard__action-icon"><History size={20} aria-hidden="true" /></span>
+            <span><strong>Scan history</strong><small>Review the latest backend records</small></span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+          <Link className="gate-dashboard__action-card" to="/gate">
+            <span className="gate-dashboard__action-icon"><CalendarClock size={20} aria-hidden="true" /></span>
+            <span><strong>Gate dashboard</strong><small>Return to your operational overview</small></span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
       </section>
 
-      <section className="gate-session-metrics" aria-label="Current session scan summary">
-        <article><span><ShieldCheck size={19} /></span><p>Accepted in this session</p><strong>{accepted}</strong></article>
-        <article><span><TriangleAlert size={19} /></span><p>Rejected in this session</p><strong>{rejected}</strong></article>
-        <article><span><Clock3 size={19} /></span><p>Backend scan history</p><strong>{historyCount == null ? (historyUnavailable ? "Unavailable" : "Loading") : historyCount}</strong></article>
+      <section className="gate-dashboard__statistics" aria-labelledby="gate-statistics-title">
+        <div className="gate-ops__section-heading">
+          <div>
+            <p className="gate-ops__eyebrow">BACKEND-RECORDED ACTIVITY</p>
+            <h2 id="gate-statistics-title">Recent scan outcomes</h2>
+          </div>
+          <p className="gate-dashboard__data-note">
+            Counts reflect the latest {scanState.status === "loaded" ? `up to ${scanState.scans.length}` : "up to 100"} records returned by the backend, not all-time totals.
+          </p>
+        </div>
+        <div className="gate-dashboard__stat-grid" aria-live="polite">
+          {STAT_CARDS.map(({ key, label, icon: Icon, tone }) => (
+            <article className="gate-dashboard__stat-card" key={key}>
+              <span className={`gate-dashboard__stat-icon gate-dashboard__stat-icon--${tone}`}>
+                <Icon size={19} aria-hidden="true" />
+              </span>
+              <span className="gate-dashboard__stat-label">{label}</span>
+              <strong>
+                {scanState.status === "loading" ? "Loading" : scanState.status === "error" ? "Unavailable" : statistics[key]}
+              </strong>
+            </article>
+          ))}
+        </div>
+        {scanState.status === "error" && (
+          <div className="gate-ops__notice gate-ops__notice--error" role="alert">
+            <p>{scanState.error?.message || "Backend scan data could not be loaded."}</p>
+            <button type="button" className="gate-ops__button gate-ops__button--secondary" onClick={() => setAttempt((value) => value + 1)}>
+              <RotateCw size={17} aria-hidden="true" /> Retry
+            </button>
+          </div>
+        )}
       </section>
 
-      <section className="gate-home-history">
-        <div className="gate-home-history__heading"><div><p className="eyebrow">CURRENT SESSION</p><h2>Recent feedback</h2></div><Link to="/gate/scan-history">View history <ArrowRight size={15} /></Link></div>
-        {scans.length === 0 ? (
-          <p className="gate-empty">No backend verification responses have been recorded in this browser session.</p>
-        ) : (
-          <div className="gate-history-list">
-            {scans.slice(0, 5).map((scan) => (
-              <article key={scan.id}>
-                <span className={scan.accepted ? "gate-history-badge gate-history-badge--accepted" : "gate-history-badge"}>{scan.accepted ? "Accepted" : "Rejected"}</span>
-                <div><strong>{scan.ticketReference || "Ticket reference unavailable"}</strong><p>{scan.message}</p></div>
-                <time>{new Date(scan.scannedAt).toLocaleString()}</time>
-              </article>
-            ))}
+      <section className="gate-dashboard__activity" aria-labelledby="gate-activity-title">
+        <div className="gate-ops__section-heading">
+          <div>
+            <p className="gate-ops__eyebrow">AUTHORITATIVE RECORDS</p>
+            <h2 id="gate-activity-title">Recent scan activity</h2>
+          </div>
+          <Link className="gate-ops__text-link" to="/gate/scan-history">
+            View scan history <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+        {scanState.status === "loading" && (
+          <p className="gate-ops__empty" role="status">Loading recent backend scan records…</p>
+        )}
+        {scanState.status === "error" && (
+          <p className="gate-ops__empty">Recent activity is unavailable until the backend can be reached.</p>
+        )}
+        {scanState.status === "loaded" && scanState.scans.length === 0 && (
+          <div className="gate-ops__empty gate-ops__empty--card">
+            <Ticket size={24} aria-hidden="true" />
+            <p>No backend scan records have been returned yet.</p>
+          </div>
+        )}
+        {scanState.status === "loaded" && scanState.scans.length > 0 && (
+          <div className="gate-dashboard__activity-list">
+            {scanState.scans.slice(0, 5).map((scan, index) => {
+              const status = String(scan.result || "").toUpperCase();
+              return (
+                <article className="gate-dashboard__activity-item" key={scan.scanId ?? `${scan.ticketNumber}-${index}`}>
+                  <span className={`gate-ops__status gate-ops__status--${getGateScanTone(status)}`}>
+                    {getGateScanLabel(status)}
+                  </span>
+                  <div className="gate-dashboard__activity-main">
+                    <strong>{scan.ticketNumber || "Ticket reference unavailable"}</strong>
+                    <span>{scan.matchId == null ? "Match unavailable" : `Match #${scan.matchId}`}</span>
+                  </div>
+                  <time>{formatGateScanTime(scan.scannedAt)}</time>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
